@@ -1,50 +1,49 @@
-# Welcome to your Expo app 👋
+# Terserah. 🍕🎲
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplikasi Random Food Picker untuk membantumu memutuskan mau makan apa hari ini karena mikir mau makan apa itu buang waktu!
 
-## Get started
+## Fitur Utama ✨
 
-1. Install dependencies
+- 🎰 **Roulette Makanan Acak**: Putar roda nasib untuk menentukan menu makanmu.
+- 🏷️ **Kategori Makanan**: Filter pilihan berdasarkan kategori (Semua, Berkuah, Gorengan, Pedas, Cepat Saji, Jepang, Nusantara, Terdekat).
+- 📍 **Cari yang Terdekat**: Integrasi dengan lokasi untuk merekomendasikan tempat makan terdekat sesuai koordinat GPS pengguna.
+- 📜 **Riwayat Pilihan**: Lacak 10 makanan terakhir yang direkomendasikan aplikasi untukmu.
+- 🎨 **UI/UX Modern & Playful**: Desain *clean* dan menarik dengan animasi *roulette/dingdong*.
 
-   ```bash
-   npm install
-   ```
+## Teknologi yang Digunakan 💻
 
-2. Start the app
+- [React Native](https://reactnative.dev/)
+- [Expo](https://expo.dev/) (menggunakan sistem *File-based Routing* Expo Router)
+- `@react-native-async-storage/async-storage` - Penyimpanan lokal riwayat makanan
+- `expo-location` - Mengambil titik koordinat GPS pengguna
 
-   ```bash
-   npx expo start
-   ```
+## Cara Menjalankan Proyek 🚀
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+**1. Instalasi Dependensi**
 
 ```bash
-npm run reset-project
+npm install
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+**2. Jalankan Aplikasi**
 
-## Learn more
+```bash
+npx expo start
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Setelah berjalan, kamu memiliki beberapa opsi untuk membuka aplikasi:
+- Buka via **Expo Go** menggunakan perangkat fisik (iOS/Android)
+- Jalankan di **Android Emulator**
+- Jalankan di **iOS Simulator**
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Struktur Proyek 📁
 
-## Join the community
+Proyek ini telah disusun menggunakan standar Expo dan React Native:
+- `app/` - Meliputi *routing* utama layar aplikasi (contoh: `index.tsx` sebagai beranda).
+- `components/` - Bagian antarmuka yang dipecah menjadi komponen *reusable* (seperti `RouletteWheel`, `ResultModal`, `HistoryModal`).
+- `utils/` - Tempat penyimpanan fungsi-fungsi *helper* atau data pendukung seperti `mockData.ts`.
+- `docs/` - Dokumentasi pelengkap seperti pedoman `design_system.md`.
 
-Join our community of developers creating universal apps.
+## Kontak / Komunitas
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Aplikasi ini masih dikembangkan, masukan dan saran sangat diapresiasi!
