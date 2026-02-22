@@ -1,26 +1,28 @@
+import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Location from 'expo-location';
 import React, { useEffect, useState } from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import HistoryModal from '../components/HistoryModal';
 import ResultModal from '../components/ResultModal';
 import RouletteWheel from '../components/RouletteWheel';
-import { FoodCategory, FoodItemData, getFoodsByCategory } from '../utils/mockData';
+import SavedListsModal, { SavedList } from '../components/SavedListsModal';
+import { generateId } from '../utils/helpers';
 
-const CATEGORIES: FoodCategory[] = ['Semua', 'Berkuah', 'Gorengan', 'Pedas', 'Cepat Saji', 'Jepang', 'Nusantara', 'Terdekat'];
 const HISTORY_STORAGE_KEY = '@TerserahApp_History';
+const SAVED_LISTS_STORAGE_KEY = '@TerserahApp_SavedLists';
 
 export default function Index() {
-    const [selectedCategory, setSelectedCategory] = useState<FoodCategory>('Semua');
-    const [foodList, setFoodList] = useState<FoodItemData[]>(getFoodsByCategory('Semua'));
-    const [history, setHistory] = useState<FoodItemData[]>([]);
+    const [options, setOptions] = useState<string[]>(['Nonton Film', 'Main Game', 'Tidur', 'Makan', 'Jalan-jalan']);
+    const [inputText, setInputText] = useState('');
+    const [history, setHistory] = useState<string[]>([]);
+    const [savedLists, setSavedLists] = useState<SavedList[]>([]);
 
     // Animation & Selection State
-    const [selectedFood, setSelectedFood] = useState<FoodItemData | null>(null);
+    const [selectedOption, setSelectedOption] = useState<string | null>(null);
     const [modalVisible, setModalVisible] = useState(false);
     const [historyModalVisible, setHistoryModalVisible] = useState(false);
+    const [savedListsModalVisible, setSavedListsModalVisible] = useState(false);
     const [isSpinning, setIsSpinning] = useState(false);
-    const [isLoadingLocation, setIsLoadingLocation] = useState(false);
 
     const clearHistory = async () => {
         setHistory([]);
@@ -31,25 +33,40 @@ export default function Index() {
         }
     };
 
-    // Load History on Mount
+    // Load History & Saved Lists on Mount
     useEffect(() => {
-        const loadHistory = async () => {
+        const loadDsta = async () => {
             try {
                 const storedHistory = await AsyncStorage.getItem(HISTORY_STORAGE_KEY);
                 if (storedHistory) {
-                    setHistory(JSON.parse(storedHistory));
+                    const parsed = JSON.parse(storedHistory);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        if (typeof parsed[0] === 'string') {
+                            setHistory(parsed);
+                        } else if (parsed[0] && typeof parsed[0] === 'object' && parsed[0].name) {
+                            // Backward compatibility check for FoodItemData objects
+                            setHistory(parsed.map((item: any) => item.name));
+                        }
+                    } else {
+                        setHistory([]);
+                    }
+                }
+
+                const storedLists = await AsyncStorage.getItem(SAVED_LISTS_STORAGE_KEY);
+                if (storedLists) {
+                    setSavedLists(JSON.parse(storedLists));
                 }
             } catch (e) {
-                console.error("Failed to load history", e);
+                console.error("Failed to load data", e);
             }
         };
-        loadHistory();
+        loadDsta();
     }, []);
 
-    const saveHistoryAndSetSelection = async (finalChoice: FoodItemData) => {
-        setSelectedFood(finalChoice);
+    const saveHistoryAndSetSelection = async (finalChoice: string) => {
+        setSelectedOption(finalChoice);
         try {
-            const newHistory = [finalChoice, ...history].slice(0, 10); // Keep last 10
+            const newHistory = [finalChoice, ...history].slice(0, 50); // Keep last 50
             setHistory(newHistory);
             await AsyncStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(newHistory));
         } catch (e) {
@@ -57,45 +74,47 @@ export default function Index() {
         }
     };
 
-    // Update food list whenever category changes
-    useEffect(() => {
-        if (selectedCategory === 'Terdekat') {
-            fetchNearbyRestaurants();
-        } else {
-            setFoodList(getFoodsByCategory(selectedCategory));
-        }
-    }, [selectedCategory]);
+    const addOption = () => {
+        if (inputText.trim() === '') return;
+        setOptions([...options, inputText.trim()]);
+        setInputText('');
+    };
 
-    const fetchNearbyRestaurants = async () => {
-        setIsLoadingLocation(true);
-        setFoodList([]); // Clear temporarily while loading
+    const removeOption = (indexToRemove: number) => {
+        setOptions(options.filter((_, index) => index !== indexToRemove));
+    };
+
+    const handleSaveList = async (name: string) => {
         try {
-            let { status } = await Location.requestForegroundPermissionsAsync();
-            if (status !== 'granted') {
-                alert('Akses lokasi ditolak! Menggunakan data simulasi tanpa kordinat GPS.');
-                setFoodList(getFoodsByCategory('Terdekat'));
-                setIsLoadingLocation(false);
-                return;
-            }
-
-            let location = await Location.getCurrentPositionAsync({});
-            console.log("Lokasi asli:", location.coords.latitude, location.coords.longitude);
-
-            // TODO: Integrasi dengan API Maps sungguhan
-            alert(`Lokasi aktual ditemukan!\nLat: ${location.coords.latitude.toFixed(4)}\nLng: ${location.coords.longitude.toFixed(4)}\n\n(Menampilkan data simulasi sekitar untuk saat ini)`);
-
-            setFoodList(getFoodsByCategory('Terdekat'));
-        } catch (error) {
-            console.error("Gagal mendapatkan lokasi:", error);
-            alert('Gagal mendapatkan lokasi. Menggunakan data simulasi.');
-            setFoodList(getFoodsByCategory('Terdekat'));
-        } finally {
-            setIsLoadingLocation(false);
+            const newList: SavedList = {
+                id: generateId(),
+                name,
+                options: [...options]
+            };
+            const updatedLists = [newList, ...savedLists];
+            setSavedLists(updatedLists);
+            await AsyncStorage.setItem(SAVED_LISTS_STORAGE_KEY, JSON.stringify(updatedLists));
+        } catch (e) {
+            console.error("Failed to save lists", e);
         }
     };
 
-    const pickRandomFood = () => {
-        if (foodList.length === 0 || isSpinning) return;
+    const handleDeleteList = async (id: string) => {
+        try {
+            const updatedLists = savedLists.filter(list => list.id !== id);
+            setSavedLists(updatedLists);
+            await AsyncStorage.setItem(SAVED_LISTS_STORAGE_KEY, JSON.stringify(updatedLists));
+        } catch (e) {
+            console.error("Failed to delete list", e);
+        }
+    };
+
+    const loadSavedList = (list: SavedList) => {
+        setOptions([...list.options]);
+    };
+
+    const pickRandomOption = () => {
+        if (options.length === 0 || isSpinning) return;
 
         setIsSpinning(true);
         setModalVisible(false);
@@ -107,76 +126,91 @@ export default function Index() {
         <SafeAreaView style={styles.container}>
             {/* Header section */}
             <View style={styles.header}>
-                <Text style={styles.title}>Terserah.</Text>
-                <Text style={styles.subtitle}>Karena mikir mau makan apa itu buang waktu.</Text>
+                <View style={styles.titleRow}>
+                    <Text style={styles.title}>Terserah.</Text>
+                    <View style={styles.headerActions}>
+                        <TouchableOpacity onPress={() => setSavedListsModalVisible(true)} style={styles.headerBtn}>
+                            <Ionicons name="folder-open-outline" size={28} color="#4A90E2" />
+                        </TouchableOpacity>
+                        <TouchableOpacity onPress={() => setHistoryModalVisible(true)} style={styles.headerBtn}>
+                            <Ionicons name="time-outline" size={28} color="#FF6363" />
+                        </TouchableOpacity>
+                    </View>
+                </View>
+                <Text style={styles.subtitle}>Karena mikir buat milih itu buang waktu.</Text>
             </View>
 
-            {/* Category Selector Strip */}
-            <View style={styles.categoryContainerWrapper}>
-                <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.categoryScrollContent}
-                >
-                    {CATEGORIES.map((category) => (
-                        <TouchableOpacity
-                            key={category}
-                            style={[
-                                styles.categoryChip,
-                                selectedCategory === category && styles.categoryChipSelected
-                            ]}
-                            onPress={() => setSelectedCategory(category)}
-                            activeOpacity={0.8}
-                        >
-                            <Text style={[
-                                styles.categoryChipText,
-                                selectedCategory === category && styles.categoryChipTextSelected
-                            ]}>
-                                {category}
-                            </Text>
-                        </TouchableOpacity>
-                    ))}
-                </ScrollView>
+            {/* Input Section */}
+            <View style={styles.inputContainer}>
+                <TextInput
+                    style={styles.input}
+                    placeholder="Tambahkan pilihan baru..."
+                    value={inputText}
+                    onChangeText={setInputText}
+                    onSubmitEditing={addOption}
+                />
+                <TouchableOpacity style={styles.addButton} onPress={addOption}>
+                    <Ionicons name="add" size={24} color="white" />
+                </TouchableOpacity>
             </View>
 
             {/* Main Content Area */}
             <View style={styles.mainContent}>
-                <RouletteWheel
-                    options={foodList.map(item => item.name)}
-                    isSpinning={isSpinning}
-                    onSpinComplete={(index: number) => {
-                        const finalChoice = foodList[index];
-                        saveHistoryAndSetSelection(finalChoice);
-                        setTimeout(() => {
-                            setIsSpinning(false);
-                            setModalVisible(true);
-                        }, 500);
-                    }}
-                    size={320}
-                />
+                {options.length > 0 ? (
+                    <RouletteWheel
+                        options={options}
+                        isSpinning={isSpinning}
+                        onSpinComplete={(index: number) => {
+                            const finalChoice = options[index];
+                            saveHistoryAndSetSelection(finalChoice);
+                            setTimeout(() => {
+                                setIsSpinning(false);
+                                setModalVisible(true);
+                            }, 500);
+                        }}
+                        size={320}
+                    />
+                ) : (
+                    <View style={styles.emptyContainer}>
+                        <Text style={styles.emptyEmoji}>🤔</Text>
+                        <Text style={styles.emptyText}>Belum ada pilihan.</Text>
+                    </View>
+                )}
 
                 <Text style={styles.optionCountText}>
-                    {foodList.length} Pilihan Makanan
+                    {options.length} Pilihan
                 </Text>
+
+                {/* Options List (Removable) */}
+                <ScrollView style={styles.optionsList} horizontal showsHorizontalScrollIndicator={false}>
+                    {options.map((option, index) => (
+                        <View key={index} style={styles.optionChip}>
+                            <Text style={styles.optionChipText}>{option}</Text>
+                            <TouchableOpacity onPress={() => removeOption(index)}>
+                                <Ionicons name="close-circle" size={20} color="#FF6363" />
+                            </TouchableOpacity>
+                        </View>
+                    ))}
+                </ScrollView>
             </View>
 
             {/* Sticky Bottom Action */}
             <View style={styles.footer}>
                 <TouchableOpacity
-                    style={[styles.spinButton, (foodList.length === 0 || isSpinning || isLoadingLocation) && styles.spinButtonDisabled]}
-                    onPress={pickRandomFood}
-                    disabled={foodList.length === 0 || isSpinning || isLoadingLocation}
+                    style={[styles.spinButton, (options.length < 2 || isSpinning) && styles.spinButtonDisabled]}
+                    onPress={pickRandomOption}
+                    disabled={options.length < 2 || isSpinning}
                     activeOpacity={0.9}
                 >
                     <Text style={styles.spinButtonText}>
-                        {isLoadingLocation ? 'Mencari Lokasi...' : isSpinning ? 'Mengacak Nasib...' : 'Tentukan Nasibku!'}
+                        {isSpinning ? 'Mengacak Nasib...' : 'Tentukan Nasibku!'}
                     </Text>
                 </TouchableOpacity>
             </View>
 
             <ResultModal
                 visible={modalVisible}
-                foodName={selectedFood ? selectedFood.name : ''}
+                resultName={selectedOption || ''}
                 onClose={() => setModalVisible(false)}
             />
 
@@ -185,6 +219,16 @@ export default function Index() {
                 history={history}
                 onClose={() => setHistoryModalVisible(false)}
                 onClear={clearHistory}
+            />
+
+            <SavedListsModal
+                visible={savedListsModalVisible}
+                savedLists={savedLists}
+                onClose={() => setSavedListsModalVisible(false)}
+                onLoadList={loadSavedList}
+                onDeleteList={handleDeleteList}
+                onSaveCurrent={handleSaveList}
+                currentOptionsCount={options.length}
             />
         </SafeAreaView>
     );
@@ -206,7 +250,16 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
     },
-    historyButton: {
+    titleRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    headerActions: {
+        flexDirection: 'row',
+        gap: 12,
+    },
+    headerBtn: {
         padding: 8,
         backgroundColor: '#F3F4F6',
         borderRadius: 20,
@@ -222,43 +275,59 @@ const styles = StyleSheet.create({
         color: '#6B7280',
         lineHeight: 24,
     },
-    categoryContainerWrapper: {
-        paddingVertical: 10,
-        backgroundColor: '#F9FAFB',
+    inputContainer: {
+        flexDirection: 'row',
+        paddingHorizontal: 24,
+        marginBottom: 16,
+        gap: 12,
     },
-    categoryScrollContent: {
-        paddingHorizontal: 20,
-        paddingRight: 40,
-        gap: 8,
-    },
-    categoryChip: {
-        paddingHorizontal: 16,
-        paddingVertical: 8,
-        borderRadius: 20,
-        backgroundColor: '#F3F4F6',
+    input: {
+        flex: 1,
+        backgroundColor: '#FFFFFF',
         borderWidth: 1,
         borderColor: '#E5E7EB',
+        borderRadius: 16,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        fontSize: 16,
+        color: '#1F2937',
     },
-    categoryChipSelected: {
-        backgroundColor: '#FF6B6B',
-        borderColor: '#FF6B6B',
+    addButton: {
+        backgroundColor: '#10B981',
+        borderRadius: 16,
+        width: 48,
+        justifyContent: 'center',
+        alignItems: 'center',
     },
-    categoryChipText: {
+    mainContent: {
+        flex: 1,
+        paddingBottom: 100, // Make room for footer
+    },
+    optionsList: {
+        paddingHorizontal: 24,
+        marginTop: 16,
+        maxHeight: 100,
+    },
+    optionChip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#FFFFFF',
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        borderRadius: 20,
+        marginRight: 8,
+        borderWidth: 1,
+        borderColor: '#E5E7EB',
+        gap: 8,
+    },
+    optionChipText: {
         fontSize: 14,
-        fontWeight: '600',
         color: '#4B5563',
-    },
-    categoryChipTextSelected: {
-        color: '#FFFFFF',
-    },
-    listContainer: {
-        paddingHorizontal: 20,
-        paddingTop: 10,
-        paddingBottom: 130, // Make room for the floating button
     },
     emptyContainer: {
         alignItems: 'center',
-        marginTop: 60,
+        justifyContent: 'center',
+        height: 320,
     },
     emptyEmoji: {
         fontSize: 48,
@@ -268,6 +337,12 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         color: '#9CA3AF',
         fontSize: 16,
+    },
+    optionCountText: {
+        textAlign: 'center',
+        color: '#6B7280',
+        fontSize: 14,
+        marginTop: 16,
     },
     spinningOverlay: {
         position: 'absolute',
@@ -321,18 +396,5 @@ const styles = StyleSheet.create({
         fontSize: 20,
         fontWeight: '900',
         letterSpacing: 0.5,
-    },
-    mainContent: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingTop: 20,
-        paddingBottom: 150, // Leave room for spin button
-    },
-    optionCountText: {
-        marginTop: 20,
-        fontSize: 16,
-        fontWeight: '600',
-        color: '#6B7280',
     }
 });

@@ -1,11 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { FlatList, Modal, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { FoodItemData } from '../utils/mockData';
 
 type HistoryModalProps = {
     visible: boolean;
-    history: FoodItemData[];
+    history: string[];
     onClose: () => void;
     onClear: () => void;
 };
@@ -35,15 +34,14 @@ export default function HistoryModal({ visible, history, onClose, onClear }: His
                     ) : (
                         <FlatList
                             data={history}
-                            keyExtractor={(item, index) => `${item.id}-${index}`}
+                            keyExtractor={(item, index) => `${item}-${index}`}
                             showsVerticalScrollIndicator={false}
                             renderItem={({ item, index }) => (
                                 <View style={styles.historyItem}>
                                     <View style={styles.rankBadge}>
                                         <Text style={styles.rankText}>{index + 1}</Text>
                                     </View>
-                                    <Text style={styles.historyItemName}>{item.name}</Text>
-                                    <Text style={styles.categoryInfo}>{item.category[0]}</Text>
+                                    <Text style={styles.historyItemName}>{item}</Text>
                                 </View>
                             )}
                             contentContainerStyle={styles.listContainer}

@@ -3,11 +3,11 @@ import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 type ResultModalProps = {
     visible: boolean;
-    foodName: string;
+    resultName: string;
     onClose: () => void;
 };
 
-export default function ResultModal({ visible, foodName, onClose }: ResultModalProps) {
+export default function ResultModal({ visible, resultName, onClose }: ResultModalProps) {
     return (
         <Modal
             transparent={true}
@@ -18,11 +18,11 @@ export default function ResultModal({ visible, foodName, onClose }: ResultModalP
             <View style={styles.overlay}>
                 <View style={styles.modalContainer}>
                     <Text style={styles.emoji}>🎉</Text>
-                    <Text style={styles.title}>Makan di sini aja:</Text>
-                    <Text style={styles.foodName}>{foodName}</Text>
+                    <Text style={styles.title}>Hasil Putaran:</Text>
+                    <Text style={styles.resultName}>{resultName}</Text>
 
                     <TouchableOpacity style={styles.button} onPress={onClose}>
-                        <Text style={styles.buttonText}>Oke, Let&apos;s Go!</Text>
+                        <Text style={styles.buttonText}>Oke!</Text>
                     </TouchableOpacity>
                 </View>
             </View>
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
         fontWeight: '500',
         marginBottom: 8,
     },
-    foodName: {
+    resultName: {
         fontSize: 28,
         fontWeight: '900',
         color: '#1F2937',
